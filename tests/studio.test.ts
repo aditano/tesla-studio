@@ -926,7 +926,7 @@ assert.match(css, /\.panel-scroll \{/);
 assert.match(css, /\.lighting-controls \{[^}]*flex:\s*0\s+0\s+auto/);
 assert.match(css, /\.environment-studio \.eyebrow/);
 assert.match(css, /\.paint-options \{[^}]*grid-template-columns:\s*repeat\(4/);
-assert.match(css, /\.variant-options button \{[^}]*min-height:\s*48px/);
+assert.match(css, /\.variant-options button \{[^}]*min-height:\s*44px/);
 const shotsSource = await fs.readFile("src/studio/scene/shots.ts", "utf8");
 assert.match(shotsSource, /position: \[4\.95, 1\.78, -6\.15\]/);
 assert.ok(
