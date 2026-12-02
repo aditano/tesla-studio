@@ -696,7 +696,18 @@ assert.equal(highland.materials.get("Ln7Mtl|headlight_led")?.name, "headlight_le
   "Shared white source material must retain independent headlights");
 let originalTriangles = 0, importedTriangles = 0;
 highlandSource.scene.traverse(o => { if (o instanceof THREE.Mesh) originalTriangles += o.geometry.index!.count / 3; });
-highland.scene.traverse(o => { if (o instanceof THREE.Mesh) { checkGeometry(o.geometry); if (!o.userData.presentationDetail) importedTriangles += o.geometry.index!.count / 3; assert.ok(o.geometry.getAttribute('uv')); if ((o.material as THREE.MeshPhysicalMaterial).name === 'glass') assert.equal((o.material as THREE.MeshPhysicalMaterial).transmission, 0); } });
+highland.scene.traverse(o => {
+  if (!(o instanceof THREE.Mesh)) return;
+  checkGeometry(o.geometry);
+  if (!o.userData.presentationDetail) importedTriangles += o.geometry.index!.count / 3;
+  assert.ok(o.geometry.getAttribute('uv'));
+  const mat = o.material as THREE.MeshPhysicalMaterial;
+  if (mat.name === 'glass') {
+    assert.equal(mat.transmission, 0);
+    assert.equal(mat.depthWrite, true, 'Highland cabin glass must write depth to avoid white window triangles');
+    assert.equal(mat.side, THREE.FrontSide, 'Highland cabin glass must stay front-faced');
+  }
+});
 assert.ok(importedTriangles >= originalTriangles, 'Rig must keep every source triangle');
 assert.ok(originalTriangles > 150000);
 const size = new THREE.Box3().setFromObject(highland.scene).getSize(new THREE.Vector3());
