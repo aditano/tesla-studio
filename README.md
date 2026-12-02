@@ -16,13 +16,22 @@ An independent, noncommercial browser vehicle studio with configurable finishes,
 
 ## Experience
 
-- Detailed artist-created original-generation Model 3 and Model S meshes, hosted in this repository.
-- Artist-created Highland with original textures. Doors, the hood and the trunk are cut from that shell and swing on their hinges. Paint still colors the main body shell.
-- Juniper uses BloxBloger's Sketchfab 2025 Model Y (CC BY-NC, 307k triangles), with hinged doors, hood and liftgate and a full-width rear light bar. Cybertruck uses Nieve5677's Sketchfab 2025 mesh (CC BY 4.0, about 73k triangles) with brushed-steel, glass, tire and trim roles cut into hinged panels. Air suspension does not lift that body, because the wheels are fused into the shell. The zwir3kk Cybercab scan is CC BY but still needs a Sketchfab login, so Cybercab is a rebuilt original concept study. See [asset sourcing](docs/asset-sourcing.md).
 - Model and trim selection, exterior colors, interior finishes, and trim-specific sport hardware.
-- Guided tours with eased camera moves followed by articulated demonstrations. Individual features can be selected, revisited, or exited.
-- Background switcher for the original studio, daylight and midnight stages plus Mars, a forest backroad, a night city and a desert highway. The studio stages sit inside a curved cyclorama with built-in light slots and ceiling softboxes that match the reflections. Outdoor scenes use a procedural sky, layered horizon ridges or a lit skyline, displaced dunes or city blocks, and a key, fill and rim light rig tuned per backdrop. The forest adds instanced trees, god-ray shafts, fireflies, birds and a deer. Props are kept clear of every studio camera and of the car's silhouette. Reflection maps are generated in Three.js at a web-sized resolution. No remote HDRIs.
-- Touch orbit and pinch zoom, collapsible mobile controls, and render quality set to Auto (high at 768 px and wider), High, or Low. Loading and error states, keyboard-accessible controls, and a help/credits dialog.
+- Guided tours with eased camera moves and articulated panel demos. Individual features can be selected, revisited, or exited.
+- Studio, daylight and midnight cyclorama stages plus Mars, forest, night city and desert backdrops. Outdoor scenes use a procedural sky, horizon or skyline, terrain, and a key, fill and rim light rig. Reflection maps are generated in Three.js. No remote HDRIs.
+- Touch orbit and pinch zoom, collapsible mobile controls, and Auto / High / Low render quality. Loading and error states, keyboard-accessible controls, and a help/credits dialog.
+
+## Vehicles and meshes
+
+| Vehicle | Source | Notes |
+| --- | --- | --- |
+| Model 3 / Model S heritage | iSteven (CC BY-NC 4.0) | Artist original-generation meshes with presentation hinge cuts |
+| Model 3 Highland | RBLXSupercars via brandonleong28 (CC BY 4.0), ~180k triangles | Original textures. Doors, hood and trunk cut from the shell |
+| Model Y Juniper | BloxBloger Sketchfab (CC BY-NC), ~307k triangles | Hinged doors, hood and liftgate with a full-width light bar |
+| Cybertruck | Nieve5677 Sketchfab (CC BY 4.0), ~73k triangles | Stainless, glass, tire and trim roles. Air suspension is camera-only because wheels are fused into the shell |
+| Cybercab | Original concept study | The zwir3kk CC BY scan needs a Sketchfab login, so it is not bundled |
+
+See [asset sourcing](docs/asset-sourcing.md) and the per-asset `CREDITS.md` files under `public/models/` for provenance.
 
 ## Controls
 
@@ -30,11 +39,16 @@ Drag to orbit. Scroll or pinch to zoom. Select **Explore features** for an indiv
 
 ## Fidelity and scope
 
-This is a real-time WebGL showcase, **not an Unreal Engine renderer or a factory CAD configurator**. Highland uses a licensed artist mesh with 179,692 source triangles, original textures and approximately 4 MB of compressed geometry. Door, hood and liftgate panels are split from that shell on their shut lines. Juniper uses BloxBloger's CC BY-NC Sketchfab mesh (307k triangles, ~5 MB compressed) with the same hinge treatment and a rebuilt full-width tail lamp. Cybertruck uses the Nieve5677 CC BY mesh (about 73k triangles, length 5.683 m) with stainless, black cladding, glass, tire and lamp materials. Its panels hinge. Air suspension does not lift the body, because the wheels are part of the shell. Cybercab is a rebuilt original concept study because the CC BY scan is login-gated. Fine surface fidelity and physically accurate textures still limit photorealism. This is not a Tesla-endorsed project.
+This is a real-time WebGL showcase, **not an Unreal Engine renderer or a factory CAD configurator**. Panel partitions are approximate demonstration rigs, not factory articulation meshes. Panel seams and interior detail can show limits at close range. Wheel and paint treatments are visualization choices, not guaranteed OEM option geometry. Heritage labels stay on older-generation designs. Trim, color and interior choices are illustrative rather than a current Tesla ordering guide. No live pricing, range or performance figures are fabricated. This is not a Tesla-endorsed project.
 
-Heritage vehicles retain their actual older-generation labels. They are not passed off as Highland, Juniper or Plaid. Trim treatments, colors and interior selections are illustrative rather than a current Tesla ordering guide. No live pricing, range or performance figures are fabricated.
+## In progress
 
-The heritage imported static meshes have presentation rigs created by partitioning surface triangles into hinged groups. Highland, Juniper and Cybertruck use the same kind of shut-line cut, keeping inward faces on the shell so the cabin is not dragged with the skin. These are approximate demonstrations, not factory articulation meshes. Panel seams and interior detail can show limitations at close range. The wheel and paint treatments are visualization choices, not guaranteed exact OEM option geometry.
+Tesla Vehicle Studio is an active demo, not a finished product. Known unfinished items include:
+
+- Highland A-pillar and side-window mesh noise under software GL (SwiftShader). Material depth and side flags were tightened. Remaining jagged edges look like shut-line cuts plus renderer limits, not a confirmed asset hole to rewrite.
+- Phone-sized viewports can fail to show the car or lose the WebGL context under SwiftShader when the bottom sheet resizes. Layout and camera framing project the car into view. Hardware WebGL is the intended path.
+- Photoreal paint, glass and interior fidelity still lag a factory CAD or Unreal configurator.
+- Cybercab remains an original concept study until a redistributable CC BY scan can ship in-repo.
 
 ## Development
 
@@ -47,9 +61,9 @@ npm run build
 npm run assets:build
 ```
 
-The Vite base path remains `/tesla-studio/` for the existing GitHub Pages site. The rendering code is lazy-loaded separately from the interface. There are no remotely hosted HDR dependencies. The reflection environment is generated in Three.js. Imported meshes and their textures are served from `public/models/`. Google Fonts is optional, with local system-font fallback.
+The Vite base path remains `/tesla-studio/` for the existing GitHub Pages site. The rendering code is lazy-loaded separately from the interface. Imported meshes and textures are served from `public/models/`. Google Fonts is optional, with local system-font fallback.
 
-`npm test` covers model/trim/feature selection, camera-shot coverage, state reset and invalid options, parsing the actual heritage asset buffers through Three.js (including straight, outward-opening four-door shut lines), and decoding all four compressed GLBs with the runtime loader, validating geometry budgets and hinge directions. The imported Highland test verifies source triangle preservation, texture paths, scale and rig coverage. Textures are stubbed only during the headless geometry test, with file existence checked separately. It also checks that no forest tree or rock blocks a studio camera or merges with the car outline, and that the headlight ground pool faces up. These are structural tests, not GPU screenshot or browser interaction tests.
+`npm test` covers model/trim/feature selection, camera-shot coverage, state reset and invalid options, heritage and compressed GLB decode through Three.js, geometry budgets, hinge directions, Highland texture paths and scale, scenery clearance against studio cameras, and the headlight ground pool orientation. These are structural tests, not GPU screenshot or browser interaction tests.
 
 GitHub Actions runs a clean install, TypeScript, the tests, and the production build on pull requests and on `main`. Only a push to `main` (or a manual run there) publishes `dist` to the existing `gh-pages` branch.
 
@@ -58,27 +72,22 @@ GitHub Actions runs a clean install, TypeScript, the tests, and the production b
 - `src/studio/catalog.ts`: vehicles, variants, palettes and feature availability.
 - `src/studio/store.ts`: configuration, tour focus, animation state and reset behavior.
 - `src/studio/Studio.tsx`: responsive configurator and guided-tour orchestration.
-- `src/studio/scene/`: lighting, quality settings, deterministic camera shots, backdrops (`stage.tsx` studio set, `horizon.ts` ridges, `landscapes.tsx`, `forest.tsx`) and `clearance.ts`, which keeps scenery out of every shot.
-- `src/studio/vehicles/HeritageVehicle.tsx`: glTF normalization, material adaptation and a plane-clipped four-door, hood and hatch rig.
-- `src/studio/vehicles/LampBeams.tsx`: headlight signatures snapped onto each lamp surface, road spots and the ground pool.
-- `src/studio/vehicles/AuthoredVehicle.tsx`: compressed GLB loading, configuration and named-part animation.
+- `src/studio/scene/`: lighting, quality settings, camera shots, backdrops and clearance.
+- `src/studio/vehicles/`: glTF loading, material adaptation, articulation and lamp beams.
 - `scripts/assets/`: reproducible geometry authoring and lossless mesh compression.
-- `public/models/authored/`: newer vehicle GLBs, geometry manifest and reference notes.
-- `src/studio/vehicles/`: model-specific articulation and bodywork.
+- `public/models/`: heritage, Highland, Juniper, Cybertruck and authored Cybercab assets.
 
 ## Asset credits and license
 
-The Highland asset is by **RBLXSupercars**, shared by **brandonleong28**, under **CC BY 4.0**. Its full provenance, source link and modifications are in [Highland credits](public/models/highland/CREDITS.md). See [asset sourcing notes](docs/asset-sourcing.md) for the remaining newer vehicles.
+Bundled third-party meshes keep their own terms. Runtime adaptations include transform normalization, materials, color configuration and approximate panel articulation. Noncommercial use only where the asset license requires it. This does not relicense unrelated source code.
 
+- Highland by **RBLXSupercars**, shared by **brandonleong28**, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [Highland credits](public/models/highland/CREDITS.md).
+- Heritage Model 3 and Model S by **iSteven**, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), obtained via [Gregd713/TeslaFactory](https://github.com/Gregd713/TeslaFactory/tree/main/public). Original `license.txt` files stay with the assets.
+- Juniper by **BloxBloger**, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). See [Juniper credits](public/models/juniper/CREDITS.md).
+- Cybertruck by **Nieve5677**, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [Cybertruck credits](public/models/cybertruck-import/CREDITS.md).
+- The zwir3kk Cybercab scan is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and is not bundled. The in-app Cybercab is an original concept study.
 
-The following assets are by **iSteven** and licensed **CC BY-NC 4.0**. Their original `license.txt` files are retained alongside the assets, and credits are accessible from the in-app help dialog.
-
-- [Tesla Model 3](https://sketchfab.com/3d-models/tesla-model-3-117d7dbdd6f94df9886c42995cdd06db) by [iSteven](https://sketchfab.com/Steven007), [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
-- [Tesla Model S](https://sketchfab.com/3d-models/tesla-model-s-1360e3cf7323487eaba8ce94279229b6) by [iSteven](https://sketchfab.com/Steven007), [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
-
-Asset files were obtained from the credited copies in [Gregd713/TeslaFactory](https://github.com/Gregd713/TeslaFactory/tree/main/public). Runtime adaptations include transform normalization, new material treatments, color configuration and approximate panel articulation. Noncommercial use only under the asset license. This does not relicense unrelated source code.
-
-Vehicle identity references: [Model 3](https://www.tesla.com/model3), [Model Y](https://www.tesla.com/modely), [Cybertruck](https://www.tesla.com/cybertruck). Catalog entries represent the designs in this showcase, not a claim about current availability.
+Vehicle identity references: [Model 3](https://www.tesla.com/model3), [Model Y](https://www.tesla.com/modely), [Cybertruck](https://www.tesla.com/cybertruck). Catalog entries represent the designs in this showcase, not current availability.
 
 Tesla and model names are trademarks of Tesla, Inc. This project is not affiliated with or endorsed by Tesla.
 
@@ -88,16 +97,4 @@ Copyright 2026 Anthony DiTano.
 
 Tesla Vehicle Studio's own source code and original materials are licensed under the GNU General Public License, version 3 or any later version (`GPL-3.0-or-later`). The full official text is in [LICENSE](LICENSE). The short copyright notice and asset-exception summary live in [NOTICE](NOTICE).
 
-### Exceptions
-
-Third-party car models and assets keep their own terms. The project license does not relicense them.
-
-- Heritage Model 3 and Model S meshes by iSteven are [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Their original `license.txt` files stay with the assets.
-- The Highland mesh by RBLXSupercars, shared by brandonleong28, is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [Highland credits](public/models/highland/CREDITS.md).
-- The Juniper mesh by BloxBloger is [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). See [Juniper credits](public/models/juniper/CREDITS.md).
-- The Cybertruck mesh by Nieve5677 is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [Cybertruck credits](public/models/cybertruck-import/CREDITS.md).
-- The zwir3kk Cybercab scan is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and is not included in this repository. The Cybercab shown in the studio is an original concept study.
-
-Tesla, the Tesla logo, and Tesla vehicle names are trademarks of Tesla, Inc. Those trademarks keep Tesla's own terms and are not granted by the GPL. This project is not affiliated with or endorsed by Tesla.
-
-Attribution for the bundled third-party meshes is also listed under [Asset credits and license](#asset-credits-and-license).
+Third-party car models and assets keep their own terms listed under [Asset credits and license](#asset-credits-and-license). The project license does not relicense them. Tesla trademarks keep Tesla's own terms and are not granted by the GPL.
