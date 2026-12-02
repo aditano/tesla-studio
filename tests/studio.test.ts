@@ -696,7 +696,21 @@ assert.equal(highland.materials.get("Ln7Mtl|headlight_led")?.name, "headlight_le
   "Shared white source material must retain independent headlights");
 let originalTriangles = 0, importedTriangles = 0;
 highlandSource.scene.traverse(o => { if (o instanceof THREE.Mesh) originalTriangles += o.geometry.index!.count / 3; });
-highland.scene.traverse(o => { if (o instanceof THREE.Mesh) { checkGeometry(o.geometry); if (!o.userData.presentationDetail) importedTriangles += o.geometry.index!.count / 3; assert.ok(o.geometry.getAttribute('uv')); if ((o.material as THREE.MeshPhysicalMaterial).name === 'glass') assert.equal((o.material as THREE.MeshPhysicalMaterial).transmission, 0); } });
+highland.scene.traverse(o => {
+  if (!(o instanceof THREE.Mesh)) return;
+  checkGeometry(o.geometry);
+  if (!o.userData.presentationDetail) importedTriangles += o.geometry.index!.count / 3;
+  assert.ok(o.geometry.getAttribute('uv'));
+  const mat = o.material as THREE.MeshPhysicalMaterial;
+  if (mat.name === 'glass') {
+    assert.equal(mat.transmission, 0);
+    assert.equal(mat.depthWrite, true, 'Highland cabin glass must write depth to avoid white window triangles');
+    assert.equal(mat.side, THREE.FrontSide, 'Highland cabin glass must stay front-faced');
+  }
+  if (mat.name === 'exterior_paint') {
+    assert.equal(mat.side, THREE.FrontSide, 'Highland exterior paint must stay front-faced to limit pillar z-fighting');
+  }
+});
 assert.ok(importedTriangles >= originalTriangles, 'Rig must keep every source triangle');
 assert.ok(originalTriangles > 150000);
 const size = new THREE.Box3().setFromObject(highland.scene).getSize(new THREE.Vector3());
@@ -905,8 +919,12 @@ const studioSource = await fs.readFile("src/studio/Studio.tsx", "utf8");
 assert.match(studioSource, />Paint</);
 assert.match(studioSource, />Interior</);
 assert.match(studioSource, /Backdrop/);
+assert.match(studioSource, /panel-scroll/);
 const css = await fs.readFile("src/styles.css", "utf8");
 assert.match(css, /\.sheet-closed \.vehicle-stage \{[^}]*right: 28px/);
+assert.match(css, /\.panel-scroll \{/);
+assert.match(css, /\.lighting-controls \{[^}]*flex:\s*0\s+0\s+auto/);
+assert.match(css, /\.environment-studio \.eyebrow/);
 const cabCredits = await fs.readFile("public/models/cybercab-import/CREDITS.md", "utf8");
 assert.match(cabCredits, /zwir3kk/);
 assert.match(cabCredits, /CC BY 4\.0/);

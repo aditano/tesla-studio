@@ -123,6 +123,8 @@ button {
   display: flex;
   gap: 4px;
   z-index: 3;
+  padding: 0 0 6px;
+  background: linear-gradient(180deg, #10141acc, #10141a66 70%, #10141a00);
 }
 .model-nav button {
   padding: 10px 17px 11px;
@@ -152,16 +154,19 @@ button {
 }
 .vehicle-title {
   position: absolute;
-  top: 205px;
+  top: 178px;
   left: 54px;
+  max-width: min(340px, 34vw);
   pointer-events: none;
+  z-index: 3;
+  text-shadow: 0 1px 2px #0b0f15cc, 0 0 16px #0b0f15aa;
 }
 .eyebrow {
   font-size: 9px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.22em;
-  color: #adb7c4;
-  margin: 0 0 13px;
+  color: #e8eef8;
+  margin: 0 0 10px;
 }
 h1 {
   font-size: clamp(38px, 4.4vw, 68px);
@@ -198,6 +203,7 @@ h1 span {
   flex-direction: column;
   z-index: 4;
   box-shadow: 0 12px 80px #00000018;
+  overflow: hidden;
 }
 .panel-tabs {
   display: flex;
@@ -231,10 +237,31 @@ h1 span {
   color: #87919e;
 }
 .panel-content {
-  padding: 0 20px 20px;
-  overflow: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+.panel-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 20px 14px;
   scrollbar-width: thin;
-  scrollbar-color: #657080 transparent;
+  scrollbar-color: #9aa6b6 transparent;
+}
+.panel-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+.panel-scroll::-webkit-scrollbar-thumb {
+  background: #9aa6b6;
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 .section-label {
   display: flex;
@@ -367,11 +394,16 @@ strong {
   background: white;
 }
 .lighting-controls {
-  margin-top: 25px;
-  border-top: 1px solid #ffffff14;
+  flex: 0 0 auto;
+  margin-top: 0;
+  padding: 10px 20px 16px;
+  border-top: 1px solid #ffffff30;
+  background: linear-gradient(#1a1f26f5, #14171bfd);
+  /* Soft lift so clipped scroll content above stays obvious. */
+  box-shadow: 0 -16px 22px #0c1018cc;
 }
 .lighting-controls .section-label {
-  margin-top: 19px;
+  margin-top: 6px;
 }
 .section-label select {
   background: transparent;
@@ -792,6 +824,9 @@ strong {
   padding: 10px 18px;
   border-radius: 4px;
 }
+.environment-studio .vehicle-title,
+.environment-studio .model-nav,
+.environment-studio .studio-header,
 .environment-daylight .vehicle-title,
 .environment-daylight .model-nav,
 .environment-daylight .studio-header,
@@ -806,10 +841,17 @@ strong {
 .environment-desert .studio-header {
   filter: drop-shadow(0 1px 6px #27334088);
 }
+.environment-studio :is(.vehicle-title, .model-nav, .stage-tools),
 .environment-daylight :is(.vehicle-title, .model-nav, .stage-tools),
 .environment-desert :is(.vehicle-title, .model-nav, .stage-tools),
 .environment-mars :is(.vehicle-title, .model-nav, .stage-tools) {
   text-shadow: 0 1px 2px #0b0f15cc, 0 0 14px #0b0f1599;
+}
+.environment-studio .eyebrow,
+.environment-daylight .eyebrow,
+.environment-desert .eyebrow,
+.environment-mars .eyebrow {
+  color: #f4f7fb;
 }
 /* The city facade is bright right behind the header; darken that band. */
 .environment-night-city .vehicle-stage::before {
@@ -831,8 +873,9 @@ strong {
   border-radius: 999px;
   color: #e8edf3;
 }
-/* Bright backdrops wash out the white header and title text. A soft top
-   scrim keeps it legible without boxing the car in. */
+/* Bright backdrops and the studio cyclorama wash out title text. A soft top
+   scrim keeps labels legible without boxing the car in. */
+.environment-studio .vehicle-stage::before,
 .environment-daylight .vehicle-stage::before,
 .environment-desert .vehicle-stage::before,
 .environment-mars .vehicle-stage::before {
@@ -844,6 +887,10 @@ strong {
   pointer-events: none;
   z-index: 1;
 }
+.environment-studio .vehicle-stage::before {
+  height: 320px;
+  background: linear-gradient(#0f141bb8, #0f141b66 45%, #0f141b00);
+}
 @media (min-width: 1500px) {
   .vehicle-stage {
     right: 384px;
@@ -853,13 +900,16 @@ strong {
     right: 40px;
   }
   .vehicle-title {
-    top: 230px;
+    top: 198px;
   }
   .model-nav {
     right: 410px;
   }
-  .panel-content {
-    padding: 0 24px 24px;
+  .panel-scroll {
+    padding: 0 24px 16px;
+  }
+  .lighting-controls {
+    padding: 12px 24px 18px;
   }
 }
 @media (max-width: 1100px) and (min-width: 768px) {
@@ -883,7 +933,11 @@ strong {
   }
   .vehicle-title {
     left: 30px;
-    top: 205px;
+    top: 168px;
+    max-width: min(280px, 36vw);
+  }
+  .vehicle-title h1 {
+    font-size: clamp(30px, 4vw, 42px);
   }
   .stage-tools {
     left: 30px;
@@ -900,10 +954,16 @@ strong {
   }
   h1 span {
     display: block;
-    margin: 12px 0 0;
+    margin: 8px 0 0;
   }
   .studio-footer {
     padding: 12px 25px;
+  }
+  .panel-scroll {
+    padding: 0 16px 12px;
+  }
+  .lighting-controls {
+    padding: 8px 16px 14px;
   }
 }
 @media (max-width: 767px) {
@@ -962,9 +1022,10 @@ strong {
     inset: 86px 0 245px;
   }
   .vehicle-title {
-    top: 142px;
+    top: 128px;
     left: 24px;
     right: 24px;
+    max-width: none;
   }
   h1 {
     font-size: 34px;
@@ -1020,14 +1081,15 @@ strong {
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
-    padding: 0 16px 10px;
+    padding: 0;
   }
-  .panel-content > [role="tabpanel"] {
+  .panel-scroll {
     flex: 1 1 auto;
     min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
+    padding: 0 16px 8px;
     scrollbar-width: thin;
     scrollbar-color: #8b97a6 transparent;
   }
@@ -1164,8 +1226,8 @@ strong {
   }
   .lighting-controls {
     flex: 0 0 auto;
-    margin-top: 8px;
-    padding-top: 2px;
+    margin-top: 0;
+    padding: 6px 16px 10px;
     background: #151b24f2;
   }
   .backdrop-chips {
@@ -1176,12 +1238,33 @@ strong {
     white-space: nowrap;
   }
 }
-@media (max-height: 720px) and (min-width: 768px) {
+@media (max-height: 850px) and (min-width: 768px) {
   .vehicle-title {
-    top: 182px;
+    top: 160px;
   }
   .vehicle-title h1 {
-    font-size: 40px;
+    font-size: clamp(28px, 3.6vw, 40px);
+  }
+  .eyebrow {
+    margin-bottom: 6px;
+  }
+  .trim-line {
+    margin-top: 8px;
+    font-size: 10px;
+  }
+  .model-nav button {
+    padding: 8px 14px 9px;
+  }
+  .model-nav button span {
+    margin-top: 3px;
+  }
+}
+@media (max-height: 720px) and (min-width: 768px) {
+  .vehicle-title {
+    top: 152px;
+  }
+  .vehicle-title h1 {
+    font-size: 32px;
   }
   .control-panel {
     bottom: 53px;
@@ -1193,10 +1276,13 @@ strong {
     bottom: 65px;
   }
   .section-label {
-    margin-top: 18px;
+    margin-top: 14px;
   }
   .variant-options button {
-    min-height: 51px;
+    min-height: 48px;
+  }
+  .lighting-controls {
+    padding: 6px 16px 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

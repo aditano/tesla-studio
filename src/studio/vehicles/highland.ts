@@ -42,7 +42,19 @@ function highlandRole(name: string, x: number, y: number, z: number) {
 }
 
 function treatHighland(material: THREE.MeshPhysicalMaterial, name: string, role: string) {
-  material.side = THREE.DoubleSide;
+  // Default to FrontSide. The fused shell has overlapping paint skins, and
+  // DoubleSide on those faces z-fights into white triangles along the pillars
+  // and window frames (especially under SwiftShader).
+  material.side = THREE.FrontSide;
+  if (
+    role === "interior_leather" ||
+    role === "dashboard" ||
+    role === "carpet" ||
+    role === "headliner" ||
+    role === "display"
+  ) {
+    material.side = THREE.DoubleSide;
+  }
   if (role === "exterior_paint") {
     material.metalness = 0.28;
     material.roughness = 0.22;
@@ -113,11 +125,16 @@ function treatHighland(material: THREE.MeshPhysicalMaterial, name: string, role:
     material.thickness = 0;
     material.clearcoat = 1;
     material.clearcoatRoughness = role === "lamp_lens" ? 0.12 : 0.04;
-    material.depthWrite = false;
+    // Match imported glass: FrontSide + depthWrite stops white sorting
+    // triangles in the side windows. Lenses stay depthWrite off.
+    material.depthWrite = role === "glass";
+    material.side = THREE.FrontSide;
     material.envMapIntensity = role === "lamp_lens" ? 0.85 : 1.3;
     material.emissive.set("#000000");
     material.emissiveIntensity = 0;
     if (role === "lamp_lens") material.color.set("#1a2228");
+    else if (role === "glass" && material.color.getHSL({ h: 0, s: 0, l: 0 }).l > 0.55)
+      material.color.set("#6a8898");
   }
   if (name === "Geohoodsub00031Mtl") {
     material.metalness = 0.92;
