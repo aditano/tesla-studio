@@ -42,7 +42,19 @@ function highlandRole(name: string, x: number, y: number, z: number) {
 }
 
 function treatHighland(material: THREE.MeshPhysicalMaterial, name: string, role: string) {
-  material.side = THREE.DoubleSide;
+  // Default to FrontSide. The fused shell has overlapping paint skins, and
+  // DoubleSide on those faces z-fights into white triangles along the pillars
+  // and window frames (especially under SwiftShader).
+  material.side = THREE.FrontSide;
+  if (
+    role === "interior_leather" ||
+    role === "dashboard" ||
+    role === "carpet" ||
+    role === "headliner" ||
+    role === "display"
+  ) {
+    material.side = THREE.DoubleSide;
+  }
   if (role === "exterior_paint") {
     material.metalness = 0.28;
     material.roughness = 0.22;

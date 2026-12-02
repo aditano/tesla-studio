@@ -707,6 +707,9 @@ highland.scene.traverse(o => {
     assert.equal(mat.depthWrite, true, 'Highland cabin glass must write depth to avoid white window triangles');
     assert.equal(mat.side, THREE.FrontSide, 'Highland cabin glass must stay front-faced');
   }
+  if (mat.name === 'exterior_paint') {
+    assert.equal(mat.side, THREE.FrontSide, 'Highland exterior paint must stay front-faced to limit pillar z-fighting');
+  }
 });
 assert.ok(importedTriangles >= originalTriangles, 'Rig must keep every source triangle');
 assert.ok(originalTriangles > 150000);
