@@ -740,13 +740,47 @@ strong {
   gap: 10px;
   align-items: center;
 }
-.scene-loading span {
+.scene-loading.scene-loading-error {
+  white-space: normal;
+  max-width: 280px;
+  text-align: center;
+}
+.scene-loading-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+.scene-loading-copy strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: #f2f5fa;
+}
+.scene-loading-copy > span {
+  height: auto;
+  width: auto;
+  border: 0;
+  border-radius: 0;
+  animation: none;
+  color: #b8c0cb;
+  line-height: 1.35;
+}
+.scene-loading-copy button {
+  border: 1px solid #ffffff55;
+  padding: 8px 14px;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.scene-loading > span {
   height: 9px;
   width: 9px;
   border: 1px solid #7d8899;
   border-top-color: white;
   border-radius: 50%;
   animation: spin 1s linear infinite;
+  flex: 0 0 auto;
 }
 @keyframes spin {
   to {
