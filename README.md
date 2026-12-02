@@ -76,7 +76,7 @@ Tesla and model names are trademarks of Tesla, Inc. This project is not affiliat
 
 Copyright 2026 Anthony DiTano.
 
-Tesla Studio's own source code and original materials are licensed under the GNU General Public License, version 3 or any later version (`GPL-3.0-or-later`). The full official text is in [LICENSE](LICENSE).
+Tesla Studio's own source code and original materials are licensed under the GNU General Public License, version 3 or any later version (`GPL-3.0-or-later`). The full official text is in [LICENSE](LICENSE). The short copyright notice and asset-exception summary live in [NOTICE](NOTICE).
 
 ### Exceptions
 

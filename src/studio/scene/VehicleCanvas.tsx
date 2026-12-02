@@ -543,13 +543,49 @@ function Floor({ high }: { high: boolean }) {
     </>
   );
 }
+const LOAD_WATCHDOG_MS = 60000;
+
 function Loading() {
-  const { progress, active } = useProgress();
+  const { progress, active, errors, loaded, total } = useProgress();
+  const [timedOut, setTimedOut] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setTimedOut(true), LOAD_WATCHDOG_MS);
+    return () => window.clearTimeout(id);
+  }, []);
+  const failed = errors.length > 0 || timedOut;
+  // Prefer raw item counts over drei's offset progress, which can read as a
+  // stuck mid-teens percentage while meshopt decode still owns the main thread.
+  const pct =
+    total > 0
+      ? Math.min(100, Math.max(0, Math.round((loaded / total) * 100)))
+      : Number.isFinite(progress)
+        ? Math.min(100, Math.max(0, Math.round(progress)))
+        : 0;
   return (
     <Html center>
-      <div className="scene-loading">
-        <span />
-        {active ? `Loading vehicle ${Math.round(progress)}%` : "Preparing vehicle"}
+      <div className={`scene-loading${failed ? " scene-loading-error" : ""}`}>
+        {!failed && <span />}
+        {failed ? (
+          <div className="scene-loading-copy">
+            <strong>
+              {errors.length > 0
+                ? "Vehicle failed to load"
+                : "Vehicle is taking too long"}
+            </strong>
+            <span>
+              {errors.length > 0
+                ? "Check your connection, then reload the studio."
+                : "Software rendering or a slow network can stall here. Try Low quality, another browser, or reload."}
+            </span>
+            <button type="button" onClick={() => location.reload()}>
+              Reload studio
+            </button>
+          </div>
+        ) : active ? (
+          `Loading vehicle ${pct}%`
+        ) : (
+          "Preparing vehicle"
+        )}
       </div>
     </Html>
   );
@@ -611,7 +647,10 @@ export function VehicleCanvas() {
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 1,
         alpha: false,
-        powerPreference: "high-performance",
+        // "high-performance" can make getContext fail on software GL
+        // (llvmpipe / SwiftShader), which skips the Loading UI entirely.
+        powerPreference: "default",
+        failIfMajorPerformanceCaveat: false,
       }}
       fallback={
         <div className="render-error">
