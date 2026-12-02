@@ -639,9 +639,11 @@ export function VehicleCanvas() {
   return (
     <Canvas
       frameloop="always"
-      shadows="percentage"
-      dpr={[1, high ? 1.75 : 1.25]}
-      camera={{ position: [4.35, 1.58, -5.45], fov: 32, near: 0.035, far: 400 }}
+      // Percentage soft shadows are expensive. Skip them on Low / phone Auto so
+      // software GL (SwiftShader) is less likely to stall or lose the context.
+      shadows={high ? "percentage" : false}
+      dpr={[1, high ? 1.75 : 1]}
+      camera={{ position: [4.95, 1.78, -6.15], fov: 32, near: 0.035, far: 400 }}
       gl={{
         antialias: true,
         toneMapping: THREE.ACESFilmicToneMapping,

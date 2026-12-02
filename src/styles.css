@@ -250,7 +250,7 @@ h1 span {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 20px 14px;
+  padding: 0 20px 10px;
   scrollbar-width: thin;
   scrollbar-color: #9aa6b6 transparent;
 }
@@ -268,10 +268,13 @@ h1 span {
   justify-content: space-between;
   align-items: center;
   gap: 5px;
-  margin: 25px 0 12px;
+  margin: 10px 0 6px;
   font-size: 8px;
   letter-spacing: 0.12em;
   color: #a4acb9;
+}
+.panel-scroll > [role="tabpanel"] > .section-label:first-child {
+  margin-top: 8px;
 }
 .section-label > span {
   display: flex;
@@ -285,7 +288,7 @@ h1 span {
 }
 .variant-options {
   display: grid;
-  gap: 6px;
+  gap: 4px;
 }
 .variant-options button {
   border: 1px solid #ffffff13;
@@ -293,9 +296,9 @@ h1 span {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 61px;
+  min-height: 44px;
   text-align: left;
-  padding: 11px 12px;
+  padding: 7px 10px;
   background: #ffffff03;
 }
 .variant-options button.selected {
@@ -316,7 +319,7 @@ strong {
   font-size: 9px;
   color: #9da5b1;
   display: block;
-  margin-top: 6px;
+  margin-top: 3px;
 }
 .variant-options i {
   width: 10px;
@@ -331,9 +334,9 @@ strong {
   background: #555e69;
 }
 .paint-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
+  display: grid;
+  grid-template-columns: repeat(4, 30px);
+  gap: 6px 10px;
 }
 .paint-options button {
   height: 30px;
@@ -385,10 +388,10 @@ strong {
   background: #e8edf3;
   color: #1a2028;
   border-radius: 3px;
-  padding: 14px;
+  padding: 10px 12px;
   font-size: 11px;
-  margin-top: 27px;
-  min-height: 43px;
+  margin-top: 10px;
+  min-height: 36px;
 }
 .primary-action:hover {
   background: white;
@@ -396,11 +399,11 @@ strong {
 .lighting-controls {
   flex: 0 0 auto;
   margin-top: 0;
-  padding: 10px 20px 16px;
+  padding: 8px 20px 12px;
   border-top: 1px solid #ffffff30;
   background: linear-gradient(#1a1f26f5, #14171bfd);
   /* Soft lift so clipped scroll content above stays obvious. */
-  box-shadow: 0 -16px 22px #0c1018cc;
+  box-shadow: 0 -10px 16px #0c1018aa;
 }
 .lighting-controls .section-label {
   margin-top: 6px;
@@ -1138,17 +1141,14 @@ strong {
     flex-wrap: wrap;
   }
   .paint-options {
-    flex-wrap: nowrap;
-    gap: 9px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    touch-action: pan-x;
-    scrollbar-width: none;
+    display: grid;
+    grid-template-columns: repeat(4, 30px);
+    gap: 6px 10px;
+    overflow: visible;
   }
   .paint-options button {
-    height: 32px;
-    width: 32px;
-    flex: 0 0 auto;
+    height: 30px;
+    width: 30px;
   }
   .primary-action {
     margin-top: 8px;

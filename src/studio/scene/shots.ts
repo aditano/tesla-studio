@@ -6,7 +6,7 @@ type Shot = { position: [number, number, number]; target: [number, number, numbe
  * Lengths: Highland 4.72, Juniper 4.79, heritage 4.69 / 4.97, Cybertruck 5.68, Cybercab 4.12. */
 export const SHOTS: Record<FeatureId | "overview", Shot> = {
   performance: { position: [4.3, 1.5, -3.2], target: [0.55, 0.45, -1.15] },
-  overview: { position: [4.6, 1.7, -5.7], target: [0, 0.72, 0.05] },
+  overview: { position: [5.15, 1.88, -6.35], target: [0, 0.58, 0.08] },
   headlights: { position: [2.5, 1.35, -5.7], target: [0, 0.8, -1.55] },
   lightbar: { position: [0.5, 1.45, -6], target: [0, 0.95, -1.3] },
   doors: { position: [-5.8, 2.5, -3.1], target: [0, 0.85, -0.05] },
@@ -21,7 +21,9 @@ export const SHOTS: Record<FeatureId | "overview", Shot> = {
 
 const MODEL_SHOTS: Partial<Record<ModelId, Partial<Record<FeatureId | "overview", Shot>>>> = {
   "model-3": {
-    overview: { position: [4.35, 1.58, -5.45], target: [0, 0.68, 0.08] },
+    // Pulled back and aimed a touch lower so the roof clears the model tabs
+    // at 1280x800 without shrinking the rest of the feature shots.
+    overview: { position: [4.95, 1.78, -6.15], target: [0, 0.56, 0.1] },
     headlights: { position: [2.15, 1.15, -5.15], target: [0, 0.68, -1.85] },
     doors: { position: [-5.15, 1.6, -2.05], target: [0, 0.78, 0.08] },
     frunk: { position: [-2.45, 3.1, -4.2], target: [0, 0.92, -1.55] },
@@ -31,7 +33,7 @@ const MODEL_SHOTS: Partial<Record<ModelId, Partial<Record<FeatureId | "overview"
     performance: { position: [3.5, 1.02, -2.85], target: [0.74, 0.35, -1.49] },
   },
   "model-y": {
-    overview: { position: [4.55, 1.72, -5.75], target: [0, 0.78, 0.08] },
+    overview: { position: [5.15, 1.9, -6.4], target: [0, 0.64, 0.1] },
     lightbar: { position: [0.4, 1.42, -6.15], target: [0, 0.95, -1.72] },
     headlights: { position: [2.25, 1.28, -5.35], target: [0, 0.78, -1.85] },
     doors: { position: [-5.35, 1.75, -2.15], target: [0, 0.88, 0.1] },
@@ -42,7 +44,7 @@ const MODEL_SHOTS: Partial<Record<ModelId, Partial<Record<FeatureId | "overview"
     performance: { position: [3.85, 1.12, -2.95], target: [0.78, 0.4, -1.5] },
   },
   "model-3-heritage": {
-    overview: { position: [4.45, 1.62, -5.55], target: [0, 0.7, 0.06] },
+    overview: { position: [5.05, 1.82, -6.2], target: [0, 0.58, 0.08] },
     headlights: { position: [2.35, 1.22, -5.4], target: [0, 0.75, -1.7] },
     doors: { position: [-5.95, 2.1, -2.55], target: [0, 0.82, -0.2] },
     frunk: { position: [-2.7, 3.65, -4.55], target: [0, 0.95, -1.3] },
@@ -51,7 +53,7 @@ const MODEL_SHOTS: Partial<Record<ModelId, Partial<Record<FeatureId | "overview"
     performance: { position: [3.65, 1.08, -2.95], target: [0.72, 0.36, -1.45] },
   },
   "model-s-heritage": {
-    overview: { position: [4.8, 1.68, -5.95], target: [0, 0.72, 0.08] },
+    overview: { position: [5.4, 1.88, -6.55], target: [0, 0.6, 0.1] },
     headlights: { position: [2.55, 1.28, -5.75], target: [0, 0.78, -1.85] },
     doors: { position: [-6.25, 2.2, -2.75], target: [0, 0.85, -0.15] },
     frunk: { position: [-2.9, 3.8, -4.85], target: [0, 0.98, -1.45] },
@@ -60,7 +62,7 @@ const MODEL_SHOTS: Partial<Record<ModelId, Partial<Record<FeatureId | "overview"
     performance: { position: [3.95, 1.12, -3.15], target: [0.74, 0.38, -1.55] },
   },
   cybertruck: {
-    overview: { position: [5.35, 1.95, -6.35], target: [0, 0.92, 0.15] },
+    overview: { position: [5.95, 2.15, -7.0], target: [0, 0.78, 0.15] },
     headlights: { position: [2.8, 1.15, -6.4], target: [0, 0.62, -2.55] },
     lightbar: { position: [0.35, 1.35, -6.8], target: [0, 0.99, -2.55] },
     doors: { position: [-6.6, 2.4, -2.8], target: [0, 1.1, -0.4] },
@@ -73,7 +75,7 @@ const MODEL_SHOTS: Partial<Record<ModelId, Partial<Record<FeatureId | "overview"
     performance: { position: [4.8, 1.2, -3.6], target: [0.82, 0.48, -1.96] },
   },
   cybercab: {
-    overview: { position: [3.85, 1.42, -4.65], target: [0, 0.58, 0.05] },
+    overview: { position: [4.35, 1.58, -5.2], target: [0, 0.48, 0.06] },
     headlights: { position: [1.9, 1.05, -4.4], target: [0, 0.62, -1.55] },
     lightbar: { position: [0.25, 1.1, -4.7], target: [0, 0.72, -1.55] },
     butterfly: { position: [-4.6, 2.2, -3.6], target: [0, 0.92, -0.15] },
