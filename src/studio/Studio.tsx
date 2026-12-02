@@ -450,133 +450,135 @@ export function Studio() {
           </button>
         </div>
         <div className="panel-content">
-          {panel === "configure" ? (
-            <div
-              role="tabpanel"
-              id="configure-panel"
-              aria-labelledby="configure-tab"
-            >
-              <div className="section-label">
-                <span>Variant</span>
-                <span>
-                  {def.variants.length} options
-                </span>
-              </div>
-              <div className="variant-options">
-                {def.variants.map((v) => (
-                  <button
-                    key={v.id}
-                    aria-pressed={v.id === variant.id}
-                    className={v.id === variant.id ? "selected" : ""}
-                    onClick={() => s.setVariant(v.id)}
-                  >
-                    <span>
-                      <strong>{v.name}</strong>
-                      <small>{v.subtitle}</small>
-                    </span>
-                    <i />
-                  </button>
-                ))}
-              </div>
-              <div className="section-label">
-                <span>Paint</span>
-                <span>{paint.name}</span>
-              </div>
-              <div className="paint-options" role="group" aria-label="Paint">
-                {def.exteriors.map((p) => (
-                  <button
-                    key={p.id}
-                    aria-label={p.name}
-                    title={p.name}
-                    aria-pressed={p.id === paint.id}
-                    className={p.id === paint.id ? "selected" : ""}
-                    style={{ "--paint": p.hex } as React.CSSProperties}
-                    onClick={() => s.setExterior(p.id)}
-                  >
-                    <span />
-                  </button>
-                ))}
-              </div>
-              <div className="section-label">
-                <span>Interior</span>
-                <span>
-                  {def.interiors.find((i) => i.id === s.interiorId)?.name}
-                </span>
-              </div>
-              <div className="interior-options" role="group" aria-label="Interior">
-                {def.interiors.map((i) => (
-                  <button
-                    key={i.id}
-                    aria-pressed={i.id === s.interiorId}
-                    className={i.id === s.interiorId ? "selected" : ""}
-                    onClick={() => s.setInterior(i.id)}
-                  >
-                    <span style={{ background: i.leather }} />
-                    {i.name}
-                  </button>
-                ))}
-              </div>
-              <button
-                className="primary-action"
-                onClick={() => {
-                  setPanel("explore");
-                  s.setFeature(def.features[0].id);
-                  setTour(true);
-                }}
+          <div className="panel-scroll">
+            {panel === "configure" ? (
+              <div
+                role="tabpanel"
+                id="configure-panel"
+                aria-labelledby="configure-tab"
               >
-                Take a guided tour <ArrowRight size={17} />
-              </button>
-            </div>
-          ) : (
-            <div
-              role="tabpanel"
-              id="explore-panel"
-              aria-labelledby="explore-tab"
-            >
-              <div className="section-label">
-                <span>DISCOVER {def.name.toUpperCase()}</span>
+                <div className="section-label">
+                  <span>Variant</span>
+                  <span>
+                    {def.variants.length} options
+                  </span>
+                </div>
+                <div className="variant-options">
+                  {def.variants.map((v) => (
+                    <button
+                      key={v.id}
+                      aria-pressed={v.id === variant.id}
+                      className={v.id === variant.id ? "selected" : ""}
+                      onClick={() => s.setVariant(v.id)}
+                    >
+                      <span>
+                        <strong>{v.name}</strong>
+                        <small>{v.subtitle}</small>
+                      </span>
+                      <i />
+                    </button>
+                  ))}
+                </div>
+                <div className="section-label">
+                  <span>Paint</span>
+                  <span>{paint.name}</span>
+                </div>
+                <div className="paint-options" role="group" aria-label="Paint">
+                  {def.exteriors.map((p) => (
+                    <button
+                      key={p.id}
+                      aria-label={p.name}
+                      title={p.name}
+                      aria-pressed={p.id === paint.id}
+                      className={p.id === paint.id ? "selected" : ""}
+                      style={{ "--paint": p.hex } as React.CSSProperties}
+                      onClick={() => s.setExterior(p.id)}
+                    >
+                      <span />
+                    </button>
+                  ))}
+                </div>
+                <div className="section-label">
+                  <span>Interior</span>
+                  <span>
+                    {def.interiors.find((i) => i.id === s.interiorId)?.name}
+                  </span>
+                </div>
+                <div className="interior-options" role="group" aria-label="Interior">
+                  {def.interiors.map((i) => (
+                    <button
+                      key={i.id}
+                      aria-pressed={i.id === s.interiorId}
+                      className={i.id === s.interiorId ? "selected" : ""}
+                      onClick={() => s.setInterior(i.id)}
+                    >
+                      <span style={{ background: i.leather }} />
+                      {i.name}
+                    </button>
+                  ))}
+                </div>
                 <button
-                  className="text-button"
+                  className="primary-action"
                   onClick={() => {
-                    if (!tour) {
-                      s.setFeature(def.features[0].id);
-                    }
-                    setTour(!tour);
+                    setPanel("explore");
+                    s.setFeature(def.features[0].id);
+                    setTour(true);
                   }}
                 >
-                  {tour ? "Pause tour" : "Play all"}{" "}
-                  {tour ? <Pause size={12} /> : <Play size={12} />}
+                  Take a guided tour <ArrowRight size={17} />
                 </button>
               </div>
-              <div className="feature-options">
-                {def.features.map((f, i) => (
+            ) : (
+              <div
+                role="tabpanel"
+                id="explore-panel"
+                aria-labelledby="explore-tab"
+              >
+                <div className="section-label">
+                  <span>DISCOVER {def.name.toUpperCase()}</span>
                   <button
-                    key={f.id}
-                    className={s.feature === f.id ? "selected" : ""}
-                    aria-pressed={s.feature === f.id}
+                    className="text-button"
                     onClick={() => {
-                      setTour(false);
-                      s.setFeature(s.feature === f.id ? null : f.id);
+                      if (!tour) {
+                        s.setFeature(def.features[0].id);
+                      }
+                      setTour(!tour);
                     }}
                   >
-                    <span className="feature-number">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <span>
-                      <strong>{f.label}</strong>
-                      <small>{f.hint}</small>
-                    </span>
-                    <ArrowDownLeft size={17} />
+                    {tour ? "Pause tour" : "Play all"}{" "}
+                    {tour ? <Pause size={12} /> : <Play size={12} />}
                   </button>
-                ))}
+                </div>
+                <div className="feature-options">
+                  {def.features.map((f, i) => (
+                    <button
+                      key={f.id}
+                      className={s.feature === f.id ? "selected" : ""}
+                      aria-pressed={s.feature === f.id}
+                      onClick={() => {
+                        setTour(false);
+                        s.setFeature(s.feature === f.id ? null : f.id);
+                      }}
+                    >
+                      <span className="feature-number">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <span>
+                        <strong>{f.label}</strong>
+                        <small>{f.hint}</small>
+                      </span>
+                      <ArrowDownLeft size={17} />
+                    </button>
+                  ))}
+                </div>
+                <p className="feature-note">
+                  Select a feature to move the camera and open that panel. Charge
+                  ports stay a camera study, and Cybertruck air suspension does
+                  not lift the body.
+                </p>
               </div>
-              <p className="feature-note">
-                Select a feature to move the camera and open that panel. Charge
-                ports stay a camera study, and Cybertruck air suspension does
-                not lift the body.
-              </p>
-            </div>
-          )}
+            )}
+          </div>
           <div className="lighting-controls">
             <div className="section-label">
               <span>
