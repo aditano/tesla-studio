@@ -268,10 +268,13 @@ h1 span {
   justify-content: space-between;
   align-items: center;
   gap: 5px;
-  margin: 25px 0 12px;
+  margin: 14px 0 8px;
   font-size: 8px;
   letter-spacing: 0.12em;
   color: #a4acb9;
+}
+.panel-scroll > [role="tabpanel"] > .section-label:first-child {
+  margin-top: 12px;
 }
 .section-label > span {
   display: flex;
@@ -285,7 +288,7 @@ h1 span {
 }
 .variant-options {
   display: grid;
-  gap: 6px;
+  gap: 5px;
 }
 .variant-options button {
   border: 1px solid #ffffff13;
@@ -293,9 +296,9 @@ h1 span {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 61px;
+  min-height: 48px;
   text-align: left;
-  padding: 11px 12px;
+  padding: 8px 11px;
   background: #ffffff03;
 }
 .variant-options button.selected {
@@ -316,7 +319,7 @@ strong {
   font-size: 9px;
   color: #9da5b1;
   display: block;
-  margin-top: 6px;
+  margin-top: 3px;
 }
 .variant-options i {
   width: 10px;
@@ -331,13 +334,13 @@ strong {
   background: #555e69;
 }
 .paint-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
+  display: grid;
+  grid-template-columns: repeat(4, 32px);
+  gap: 8px 12px;
 }
 .paint-options button {
-  height: 30px;
-  width: 30px;
+  height: 32px;
+  width: 32px;
   border: 1px solid transparent;
   border-radius: 50%;
   padding: 3px;
@@ -385,10 +388,10 @@ strong {
   background: #e8edf3;
   color: #1a2028;
   border-radius: 3px;
-  padding: 14px;
+  padding: 11px 12px;
   font-size: 11px;
-  margin-top: 27px;
-  min-height: 43px;
+  margin-top: 14px;
+  min-height: 38px;
 }
 .primary-action:hover {
   background: white;
@@ -1138,17 +1141,14 @@ strong {
     flex-wrap: wrap;
   }
   .paint-options {
-    flex-wrap: nowrap;
-    gap: 9px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    touch-action: pan-x;
-    scrollbar-width: none;
+    display: grid;
+    grid-template-columns: repeat(4, 32px);
+    gap: 8px 12px;
+    overflow: visible;
   }
   .paint-options button {
     height: 32px;
     width: 32px;
-    flex: 0 0 auto;
   }
   .primary-action {
     margin-top: 8px;

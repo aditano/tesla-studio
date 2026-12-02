@@ -925,6 +925,14 @@ assert.match(css, /\.sheet-closed \.vehicle-stage \{[^}]*right: 28px/);
 assert.match(css, /\.panel-scroll \{/);
 assert.match(css, /\.lighting-controls \{[^}]*flex:\s*0\s+0\s+auto/);
 assert.match(css, /\.environment-studio \.eyebrow/);
+assert.match(css, /\.paint-options \{[^}]*grid-template-columns:\s*repeat\(4/);
+assert.match(css, /\.variant-options button \{[^}]*min-height:\s*48px/);
+const shotsSource = await fs.readFile("src/studio/scene/shots.ts", "utf8");
+assert.match(shotsSource, /position: \[4\.95, 1\.78, -6\.15\]/);
+assert.ok(
+  frameShot("model-3", "overview", 1280).position[2] < -6,
+  "Highland overview must sit farther back so the roof clears the model tabs",
+);
 const cabCredits = await fs.readFile("public/models/cybercab-import/CREDITS.md", "utf8");
 assert.match(cabCredits, /zwir3kk/);
 assert.match(cabCredits, /CC BY 4\.0/);
