@@ -7,10 +7,55 @@ import { vehicleGlb } from "../src/studio/vehicles/assets";
 import { applyExteriorPaint, applyInteriorFinish, glassParams, paintParams, steelParams } from "../src/studio/materials";
 import { useStudio } from "../src/studio/store";
 import { SHOTS, frameShot, minOrbitDistance, shotDistance, shotFor } from "../src/studio/scene/shots";
+import {
+  OVERVIEW_CENTER_TOLERANCE,
+  VEHICLE_CENTER,
+  overviewOrbitTarget,
+} from "../src/studio/scene/framing";
 import { prefersHighQuality } from "../src/studio/scene/quality";
 import { suspensionLift, wheelsShareBody } from "../src/studio/vehicles/suspension";
+import { panelActive, panelOpenAngle } from "../src/studio/vehicles/panels";
 import { prepareHeritage, heritagePivot, heritageRig, heritageOpenAngles, inPanel } from "../src/studio/vehicles/HeritageVehicle";
 import { BACKDROPS, lightRig } from "../src/studio/scene/backdrops";
+
+{
+  // Overview orbit targets must lock onto each vehicle's geometric center, not
+  // the tire contact patch, so OrbitControls does not frame the base of the car.
+  for (const vehicle of VEHICLES) {
+    const center = VEHICLE_CENTER[vehicle.id];
+    const overview = shotFor(vehicle.id, "overview");
+    const framed = frameShot(vehicle.id, "overview", 1280);
+    const expected = overviewOrbitTarget(vehicle.id);
+    assert.equal(overview.target[1], expected[1], `${vehicle.id}: overview target Y`);
+    assert.equal(framed.target[1], expected[1], `${vehicle.id}: framed overview target Y`);
+    assert.ok(
+      Math.abs(overview.target[1] - center[1]) <= OVERVIEW_CENTER_TOLERANCE,
+      `${vehicle.id}: overview target Y ${overview.target[1]} is ${Math.abs(overview.target[1] - center[1]).toFixed(3)} m from geometric center ${center[1]}`,
+    );
+    assert.ok(
+      Math.abs(overview.target[0] - center[0]) < 0.05,
+      `${vehicle.id}: overview target stays on the centerline`,
+    );
+  }
+  assert.ok(
+    Math.abs(shotFor("model-3", "overview").target[1] - 0.71) < 0.02,
+    "Model 3 Highland overview must aim near the geometric center (~0.71 m), not the base",
+  );
+  console.log("PASS: overview orbit targets lock onto vehicle geometric centers");
+}
+
+{
+  const empty = { ...useStudio.getState().open };
+  assert.equal(panelActive("trunk", empty, null, null), false);
+  assert.equal(panelActive("trunk", empty, null, "trunk"), true, "hover opens the trunk");
+  assert.equal(panelActive("trunk", { ...empty, trunk: true }, null, null), true);
+  assert.equal(panelActive("trunk", empty, "trunk", null), true, "feature demo opens the trunk");
+  assert.equal(panelActive("frunk", empty, "trunk", "trunk"), false, "hover is part-scoped");
+  assert.ok(panelOpenAngle("model-3", "tailgate") < 0, "Highland trunk lifts up/back");
+  assert.ok(panelOpenAngle("model-y", "tailgate") < 0, "Juniper liftgate lifts up/back");
+  assert.ok(panelOpenAngle("cybertruck", "tailgate") > 0, "Cybertruck tailgate folds down");
+  console.log("PASS: panel hover/feature open state and trunk hinge directions");
+}
 {
   const ids = BACKDROPS.map((backdrop) => backdrop.id);
   assert.equal(new Set(ids).size, ids.length, "backdrop ids must be unique");
@@ -771,6 +816,107 @@ assertLength("model-3", size.z);
   assert.equal(shell.color.getHexString(), PAINT["marine-blue"].hex.slice(1));
   assertUpholstery("Highland", [...highland.materials.values()].filter((m) => m.name === "interior_leather"));
 }
+{
+  // Trunk hinge: pivot at the forward deck edge; open angle lifts the trailing edge;
+  // the outer deck skin (and rear lip) rides with the lid instead of ghosting on the body.
+  const gate = highland.scene.getObjectByName("tailgate")!;
+  const pivot = gate.position.clone();
+  assert.ok(Math.abs(pivot.x) < 1e-6, "Highland trunk hinge stays on centerline");
+  assert.ok(pivot.y > 0.95 && pivot.y < 1.2, `Highland trunk hinge height ${pivot.y}`);
+  assert.ok(pivot.z > 1.5 && pivot.z < 1.75, `Highland trunk hinge station ${pivot.z}`);
+  const closed = new THREE.Box3().setFromObject(gate);
+  assert.ok(
+    Math.abs(closed.min.z - pivot.z) < 0.04,
+    `Highland trunk forward edge must sit on the hinge (gap ${(closed.min.z - pivot.z).toFixed(3)} m)`,
+  );
+  const trailing: THREE.Vector3[] = [];
+  gate.updateWorldMatrix(true, true);
+  gate.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || o.userData.presentationDetail || o.userData.hitVolume) return;
+    const pos = o.geometry.getAttribute("position");
+    for (let i = 0; i < pos.count; i++) {
+      const local = new THREE.Vector3().fromBufferAttribute(pos, i);
+      if (local.z > 0.45 && Math.abs(local.x) < 0.35) trailing.push(local);
+    }
+  });
+  assert.ok(trailing.length > 40, "Highland trunk trailing edge samples");
+  const rot = new THREE.Matrix4().makeRotationX(panelOpenAngle("model-3", "tailgate"));
+  let closedY = 0;
+  let openY = 0;
+  for (const local of trailing) {
+    closedY += local.y + pivot.y;
+    openY += local.clone().applyMatrix4(rot).y + pivot.y;
+  }
+  closedY /= trailing.length;
+  openY /= trailing.length;
+  assert.ok(
+    openY > closedY + 0.35,
+    `Highland trunk must lift the trailing edge (closed ${closedY.toFixed(2)} → open ${openY.toFixed(2)})`,
+  );
+  const hit = gate.getObjectByName("trunk_hit");
+  assert.ok(hit && (hit as THREE.Mesh).userData.hitVolume, "Highland trunk needs a hover hit volume");
+
+  function deckSkinCount(root: THREE.Object3D, opts?: { skipPanels?: boolean }) {
+    let up = 0;
+    let back = 0;
+    root.traverse((o) => {
+      if (!(o instanceof THREE.Mesh) || o.userData.presentationDetail || o.userData.hitVolume)
+        return;
+      // Panels are parented under body; skip them when measuring the ghost shell.
+      if (opts?.skipPanels) {
+        let node: THREE.Object3D | null = o;
+        while (node && node !== root) {
+          if (
+            /^(hood|tailgate|door_|tonneau|charge_port)/.test(node.name)
+          )
+            return;
+          node = node.parent;
+        }
+      }
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      if (!mats.some((m) => m.name === "exterior_paint")) return;
+      const pos = o.geometry.getAttribute("position");
+      const nrm = o.geometry.getAttribute("normal");
+      const index = o.geometry.index;
+      o.updateWorldMatrix(true, false);
+      for (let i = 0; i < (index ? index.count : pos.count); i += 3) {
+        const ids = [0, 1, 2].map((k) => (index ? index.getX(i + k) : i + k));
+        const c = new THREE.Vector3();
+        const n = new THREE.Vector3();
+        for (const j of ids) {
+          c.add(new THREE.Vector3().fromBufferAttribute(pos, j).applyMatrix4(o.matrixWorld));
+          n.add(
+            new THREE.Vector3()
+              .fromBufferAttribute(nrm, j)
+              .transformDirection(o.matrixWorld),
+          );
+        }
+        c.multiplyScalar(1 / 3);
+        n.normalize();
+        if (c.z < 1.64 || c.y < 0.85 || c.y > 1.28 || Math.abs(c.x) > 0.88) continue;
+        if (n.y > 0.22) up++;
+        else if (n.z > 0.35) back++;
+      }
+    });
+    return { up, back };
+  }
+  const onGate = deckSkinCount(gate);
+  const onBody = deckSkinCount(highland.scene.getObjectByName("body")!, {
+    skipPanels: true,
+  });
+  assert.ok(onGate.up > 3000, `Highland deck lid must carry the outer skin (${onGate.up})`);
+  assert.ok(
+    onGate.up > onBody.up * 2,
+    `Highland open trunk must not leave a painted deck ghost on the body (gate ${onGate.up} vs body ${onBody.up})`,
+  );
+  assert.ok(
+    onGate.back + 20 >= onBody.back,
+    `Highland rear lip should ride with the lid (gate ${onGate.back} vs body ${onBody.back})`,
+  );
+  console.log(
+    `PASS: Highland trunk hinge at (${pivot.y.toFixed(2)}, ${pivot.z.toFixed(2)}), trailing edge lifts ${(openY - closedY).toFixed(2)} m, deck skin gate/body ${onGate.up}/${onBody.up}`,
+  );
+}
 highland.materials.forEach(m => m.dispose());
 highland.scene.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
 console.log(`PASS: Highland artist asset, ${originalTriangles.toLocaleString()} preserved triangles, textures, scale and closed painted body`);
@@ -928,11 +1074,21 @@ assert.match(css, /\.environment-studio \.eyebrow/);
 assert.match(css, /\.paint-options \{[^}]*grid-template-columns:\s*repeat\(4/);
 assert.match(css, /\.variant-options button \{[^}]*min-height:\s*44px/);
 const shotsSource = await fs.readFile("src/studio/scene/shots.ts", "utf8");
-assert.match(shotsSource, /position: \[4\.95, 1\.78, -6\.15\]/);
+assert.match(shotsSource, /overviewOrbitTarget\("model-3"\)/);
+assert.match(shotsSource, /position: \[5\.05, 1\.95, -6\.25\]/);
 assert.ok(
   frameShot("model-3", "overview", 1280).position[2] < -6,
   "Highland overview must sit farther back so the roof clears the model tabs",
 );
+assert.ok(
+  Math.abs(frameShot("model-3", "overview", 1280).target[1] - VEHICLE_CENTER["model-3"][1]) <
+    OVERVIEW_CENTER_TOLERANCE,
+  "Highland overview framing must stay on the geometric center",
+);
+assert.match(canvasSource, /scene-loading-track|Loading vehicle/);
+assert.match(css, /\.scene-loading-track/);
+assert.match(css, /\.scene-loading-fill/);
+assert.match(css, /scene-loading-indeterminate/);
 const cabCredits = await fs.readFile("public/models/cybercab-import/CREDITS.md", "utf8");
 assert.match(cabCredits, /zwir3kk/);
 assert.match(cabCredits, /CC BY 4\.0/);

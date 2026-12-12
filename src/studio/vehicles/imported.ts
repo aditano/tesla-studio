@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { addFrunkTub, articulate, panelSpecs } from "./articulate";
+import { addFrunkTub, addPanelHitVolume, articulate, panelSpecs } from "./articulate";
 import { addCabinKit } from "./cabin";
 const KNOWN_ROLES = new Set([
   "exterior_paint",
@@ -376,6 +376,25 @@ export function prepareImported(source: THREE.Group, model: string) {
     const tailgate = body.getObjectByName("tailgate");
     const spoiler = body.getObjectByName("performance_spoiler");
     if (tailgate && spoiler) tailgate.attach(spoiler);
+    if (tailgate) {
+      const trunkHit =
+        model.startsWith("cybertruck")
+          ? ([0, 0.18, 0.12] as [number, number, number])
+          : ([0, -0.35, 0.55] as [number, number, number]);
+      const trunkSize =
+        model.startsWith("cybertruck")
+          ? ([1.7, 0.55, 0.28] as [number, number, number])
+          : ([1.6, 0.7, 0.9] as [number, number, number]);
+      addPanelHitVolume(tailgate, "trunk_hit", trunkHit, trunkSize);
+    }
+    const hood = body.getObjectByName("hood");
+    if (hood)
+      addPanelHitVolume(
+        hood,
+        "frunk_hit",
+        model.startsWith("cybertruck") ? [0, 0.02, -0.5] : [0, 0.02, -0.4],
+        model.startsWith("cybertruck") ? [1.6, 0.18, 1.0] : [1.5, 0.16, 0.85],
+      );
     addFrunkTub(
       body,
       model.startsWith("cybertruck") ? [0, 0.78, -1.85] : [0, 0.62, -1.52],

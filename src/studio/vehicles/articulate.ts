@@ -98,11 +98,13 @@ export function panelSpecs(model: string): PanelSpec[] {
       },
       {
         // Sedan deck lid, hinged at the base of the rear glass. The glass stays.
+        // y floor is just under the painted deck so both overlapping Highland
+        // skins ride with the lid instead of ghosting on the body.
         name: "tailgate",
         pivot: [0, 1.05, 1.64],
         facing: "cover",
         glass: "none",
-        clip: [above(0, -0.86), below(0, 0.86), above(1, 0.88), above(2, 1.64)],
+        clip: [above(0, -0.86), below(0, 0.86), above(1, 0.82), above(2, 1.62)],
       },
     ];
   }
@@ -213,9 +215,12 @@ function claims(spec: PanelSpec, c: THREE.Vector3, n: THREE.Vector3, glass: bool
       return !glass && n.z < -min;
     case "cover":
       if (spec.glass === "none") {
-        // Sedan deck lid, including the corners that don't face straight up.
+        // Sedan deck lid: upward skin plus the rear lip that wraps down at the
+        // trailing edge. Leaving that lip on the body makes an open trunk look
+        // like a floating panel over a closed fascia.
         if (glass) return false;
-        return n.y > 0.22;
+        if (n.y > 0.18) return true;
+        return n.z > 0.35 && c.y > 0.88 && c.z > 1.85;
       }
       // Liftgate. Roof glass ahead of the hinge stays; the rear glass rises.
       if (glass) return c.z > 1.45 && n.y < 0.75;
@@ -396,4 +401,31 @@ export function addFrunkTub(body: THREE.Group, center: Vec3, size: Vec3) {
   tub.userData.noPanel = true;
   tub.castShadow = tub.receiveShadow = true;
   body.add(tub);
+}
+
+/** Invisible hover/click proxy for thin lids. Safari raycasts often miss the
+ * painted skin or slip through glass without a soft volume. */
+export function addPanelHitVolume(
+  panel: THREE.Object3D,
+  name: string,
+  center: Vec3,
+  size: Vec3,
+) {
+  const hit = new THREE.Mesh(
+    new THREE.BoxGeometry(...size),
+    new THREE.MeshPhysicalMaterial({
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      anisotropy: 0,
+      metalness: 0,
+      roughness: 1,
+    }),
+  );
+  hit.name = name;
+  hit.position.set(...center);
+  hit.userData.hitVolume = true;
+  hit.userData.presentationDetail = true;
+  hit.visible = true;
+  panel.add(hit);
 }
