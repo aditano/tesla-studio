@@ -24,6 +24,7 @@ import { fillGroundImage } from "./ground";
 import { BackdropScenery } from "./scenery";
 import { StudioStage } from "./stage";
 
+import { overviewOrbitTarget } from "./framing";
 import { frameShot, minOrbitDistance } from "./shots";
 import { prefersHighQuality } from "./quality";
 
@@ -47,6 +48,16 @@ function CinematicControls() {
     elapsed: number;
     duration: number;
   } | null>(null);
+  // OrbitControls defaults its target to (0,0,0) — the tire contact patch.
+  // Seed the geometric center before the first frame so Safari never orbits
+  // around the base of the car while the cinematic flight starts.
+  useEffect(() => {
+    const seed = overviewOrbitTarget(model);
+    if (controls.current) {
+      controls.current.target.set(...seed);
+      controls.current.update();
+    }
+  }, [model]);
   useEffect(() => {
     steered.current = false;
     const cam = camera as THREE.PerspectiveCamera;
@@ -58,9 +69,17 @@ function CinematicControls() {
     const reduced =
       window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
       (window as unknown as { __teslaSnap?: boolean }).__teslaSnap === true;
+    const from =
+      controls.current?.target.clone() ??
+      new THREE.Vector3(...overviewOrbitTarget(model));
+    // First mount / hard snap: jump the look-at so we never interpolate from
+    // the origin (base of the car).
+    if (!controls.current || from.lengthSq() < 1e-6) {
+      from.copy(target);
+    }
     flight.current = {
       start: camera.position.clone(),
-      from: controls.current?.target.clone() ?? new THREE.Vector3(0, 0.75, 0),
+      from,
       end,
       target,
       elapsed: 0,
@@ -140,6 +159,7 @@ function CinematicControls() {
         steered.current = true;
         flight.current = null;
         useStudio.getState().setAutoRotate(false);
+        useStudio.getState().setHover(null);
         window.dispatchEvent(new Event("studio-manual-orbit"));
       }}
     />
@@ -475,17 +495,17 @@ function Floor({ high }: { high: boolean }) {
             <circleGeometry args={[32, 64]} />
             <MeshReflectorMaterial
               resolution={high ? 1024 : 512}
-              blur={[280, 90]}
-              mixBlur={0.82}
-              mixStrength={night ? 0.55 : day ? 1.7 : 1.45}
-              mixContrast={0.9}
-              roughness={night ? 0.86 : day ? 0.78 : 0.82}
-              metalness={night ? 0.08 : day ? 0.1 : 0.12}
+              blur={[300, 100]}
+              mixBlur={0.86}
+              mixStrength={night ? 0.5 : day ? 1.55 : 1.32}
+              mixContrast={0.88}
+              roughness={night ? 0.88 : day ? 0.8 : 0.84}
+              metalness={night ? 0.06 : day ? 0.08 : 0.1}
               color={floor}
-              mirror={night ? 0.03 : day ? 0.06 : 0.05}
-              depthScale={0.38}
+              mirror={night ? 0.025 : day ? 0.05 : 0.04}
+              depthScale={0.34}
               minDepthThreshold={0.35}
-              maxDepthThreshold={1.5}
+              maxDepthThreshold={1.45}
             />
           </mesh>
           <mesh
@@ -533,10 +553,10 @@ function Floor({ high }: { high: boolean }) {
         // Outdoor terrain and roads rise to about 0.03 under the car; a
         // shadow below them is hidden and the car looks like it floats.
         position={[0, backdrop.mirror ? 0.002 : 0.034, 0]}
-        opacity={night ? 0.68 : day ? 0.4 : 0.52}
+        opacity={night ? 0.72 : day ? 0.48 : 0.58}
         scale={48}
-        blur={2.35}
-        far={4.4}
+        blur={high ? 2.1 : 2.6}
+        far={4.2}
         resolution={high ? 1024 : 512}
         color="#000000"
       />
@@ -548,23 +568,41 @@ const LOAD_WATCHDOG_MS = 60000;
 function Loading() {
   const { progress, active, errors, loaded, total } = useProgress();
   const [timedOut, setTimedOut] = useState(false);
+  const [indeterminate, setIndeterminate] = useState(false);
   useEffect(() => {
     const id = window.setTimeout(() => setTimedOut(true), LOAD_WATCHDOG_MS);
     return () => window.clearTimeout(id);
   }, []);
+  // When content-length is missing, drei reports total=0. Fall back to an
+  // indeterminate bar instead of a stuck 0% reading.
+  useEffect(() => {
+    if (total > 0 || !active) {
+      setIndeterminate(false);
+      return;
+    }
+    const id = window.setTimeout(() => setIndeterminate(true), 400);
+    return () => window.clearTimeout(id);
+  }, [total, active]);
   const failed = errors.length > 0 || timedOut;
   // Prefer raw item counts over drei's offset progress, which can read as a
   // stuck mid-teens percentage while meshopt decode still owns the main thread.
-  const pct =
-    total > 0
-      ? Math.min(100, Math.max(0, Math.round((loaded / total) * 100)))
-      : Number.isFinite(progress)
-        ? Math.min(100, Math.max(0, Math.round(progress)))
-        : 0;
+  const known = total > 0;
+  const pct = known
+    ? Math.min(100, Math.max(0, Math.round((loaded / total) * 100)))
+    : Number.isFinite(progress) && progress > 0
+      ? Math.min(100, Math.max(0, Math.round(progress)))
+      : 0;
+  const showBar = !failed;
   return (
     <Html center>
-      <div className={`scene-loading${failed ? " scene-loading-error" : ""}`}>
-        {!failed && <span />}
+      <div
+        className={`scene-loading${failed ? " scene-loading-error" : ""}${
+          indeterminate && !known ? " scene-loading-indeterminate" : ""
+        }`}
+        role="status"
+        aria-live="polite"
+        aria-busy={!failed}
+      >
         {failed ? (
           <div className="scene-loading-copy">
             <strong>
@@ -581,10 +619,31 @@ function Loading() {
               Reload studio
             </button>
           </div>
-        ) : active ? (
-          `Loading vehicle ${pct}%`
         ) : (
-          "Preparing vehicle"
+          <>
+            <div className="scene-loading-label">
+              {active
+                ? known
+                  ? `Loading vehicle ${pct}%`
+                  : "Loading vehicle"
+                : "Preparing vehicle"}
+            </div>
+            {showBar && (
+              <div
+                className="scene-loading-track"
+                aria-hidden={indeterminate && !known}
+              >
+                <span
+                  className="scene-loading-fill"
+                  style={
+                    known || pct > 0
+                      ? { width: `${Math.max(pct, known ? 4 : pct)}%` }
+                      : undefined
+                  }
+                />
+              </div>
+            )}
+          </>
         )}
       </div>
     </Html>
@@ -643,7 +702,7 @@ export function VehicleCanvas() {
       // software GL (SwiftShader) is less likely to stall or lose the context.
       shadows={high ? "percentage" : false}
       dpr={[1, high ? 1.75 : 1]}
-      camera={{ position: [4.95, 1.78, -6.15], fov: 32, near: 0.035, far: 400 }}
+      camera={{ position: [5.05, 1.95, -6.25], fov: 32, near: 0.035, far: 400 }}
       gl={{
         antialias: true,
         toneMapping: THREE.ACESFilmicToneMapping,
@@ -653,6 +712,9 @@ export function VehicleCanvas() {
         // (llvmpipe / SwiftShader), which skips the Loading UI entirely.
         powerPreference: "default",
         failIfMajorPerformanceCaveat: false,
+      }}
+      onPointerMissed={() => {
+        if (useStudio.getState().hoverPart) useStudio.getState().setHover(null);
       }}
       fallback={
         <div className="render-error">

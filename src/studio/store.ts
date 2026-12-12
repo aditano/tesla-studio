@@ -104,6 +104,7 @@ export const useStudio = create<StudioState>((set, get) => ({
       interiorId: interior.id,
       open: { ...EMPTY_OPEN },
       feature: null,
+      hoverPart: null,
       ride: 0,
     });
   },
@@ -137,6 +138,7 @@ export const useStudio = create<StudioState>((set, get) => ({
       feature: id,
       demoFeature: null,
       open: { ...EMPTY_OPEN },
+      hoverPart: null,
       autoRotate: false,
       cameraRevision: get().cameraRevision + 1,
     });
@@ -157,6 +159,7 @@ export const useStudio = create<StudioState>((set, get) => ({
       open: { ...EMPTY_OPEN },
       feature: null,
       demoFeature: null,
+      hoverPart: null,
       cameraRevision: get().cameraRevision + 1,
       ride: 0,
       autoRotate: false,

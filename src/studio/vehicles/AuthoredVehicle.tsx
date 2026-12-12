@@ -10,6 +10,7 @@ import { usesImportedPresentation, vehicleGlb } from "./assets";
 import { prepareHighland } from "./highland";
 import { prepareImported } from "./imported";
 import { LampBeams } from "./LampBeams";
+import { panelActive, panelOpenAngle } from "./panels";
 import { suspensionLift, wheelsShareBody } from "./suspension";
 
 function cabinTrim(model: string, interior: Interior) {
@@ -206,6 +207,7 @@ export function AuthoredVehicle({
   const feature = useStudio((s) => s.demoFeature);
   const view = useStudio((s) => s.feature);
   const open = useStudio((s) => s.open);
+  const hoverPart = useStudio((s) => s.hoverPart);
   const lights = useStudio((s) => s.lightsOn);
   const lightBar = useStudio((s) => s.lightBarOn);
   const ride = useStudio((s) => s.ride);
@@ -300,7 +302,10 @@ export function AuthoredVehicle({
         m.metalness = 0.04;
         m.clearcoat = 1;
         m.clearcoatRoughness = 0.05;
-        m.depthWrite = false;
+        // Cabin glass must write depth or Safari/SwiftShader sorts white
+        // triangles into the side windows. Lenses stay depthWrite off.
+        m.depthWrite = m.name === "glass";
+        m.side = THREE.FrontSide;
         m.envMapIntensity = 1.35;
         if (model === "cybertruck" && m.name === "glass") {
           if (view === "interior") {
@@ -324,6 +329,7 @@ export function AuthoredVehicle({
           m.opacity = 0.7;
           m.roughness = 0.16;
           m.envMapIntensity = 0.8;
+          m.depthWrite = false;
         }
       }
       m.needsUpdate = true;
@@ -377,13 +383,11 @@ export function AuthoredVehicle({
         const door = rig[name];
         if (!door) continue;
         const side = name.endsWith("l") ? -1 : 1;
-        const active =
-          open[partNames[name]] ||
-          feature === "doors" ||
-          feature === "butterfly";
+        const part = partNames[name];
+        const active = panelActive(part, open, feature, hoverPart);
         door.rotation.y = damp(
           door.rotation.y,
-          active ? side * (model === "cybercab" ? 0.28 : 1.03) : 0,
+          active ? side * panelOpenAngle(model, "door") : 0,
         );
         if (model === "cybercab")
           door.rotation.z = damp(
@@ -396,6 +400,8 @@ export function AuthoredVehicle({
             child.visible = true;
             return;
           }
+          // Spoilers and other trim stay under their own variant visibility.
+          if (child.name.startsWith("performance_spoiler")) return;
           if (child.userData.presentationDetail) child.visible = active;
           const mats = Array.isArray(child.material)
             ? child.material
@@ -407,8 +413,11 @@ export function AuthoredVehicle({
         });
       }
       if (rig.hood) {
-        const active = open.frunk || feature === "frunk";
-        rig.hood.rotation.x = damp(rig.hood.rotation.x, active ? 0.82 : 0);
+        const active = panelActive("frunk", open, feature, hoverPart);
+        rig.hood.rotation.x = damp(
+          rig.hood.rotation.x,
+          active ? panelOpenAngle(model, "hood") : 0,
+        );
         rig.hood.traverse((child) => {
           if (!(child instanceof THREE.Mesh)) return;
           if (child.userData.hitVolume) child.visible = true;
@@ -416,29 +425,36 @@ export function AuthoredVehicle({
         });
       }
       if (rig.tailgate) {
-        const active = open.trunk || feature === "trunk";
+        const active = panelActive("trunk", open, feature, hoverPart);
         rig.tailgate.rotation.x = damp(
           rig.tailgate.rotation.x,
-          active
-            ? model === "cybertruck"
-              ? Math.PI / 2
-              : -1.05
-            : 0,
+          active ? panelOpenAngle(model, "tailgate") : 0,
         );
         rig.tailgate.traverse((child) => {
           if (!(child instanceof THREE.Mesh)) return;
-          if (child.userData.hitVolume) child.visible = true;
-          else if (child.userData.presentationDetail) child.visible = active;
+          if (child.userData.hitVolume) {
+            child.visible = true;
+            return;
+          }
+          // Keep the performance lip on its own variant flag; do not flash it
+          // on whenever the trunk opens.
+          if (
+            child.name.startsWith("performance_spoiler") ||
+            child.parent?.name === "performance_spoiler"
+          )
+            return;
+          if (child.userData.presentationDetail) child.visible = active;
         });
       }
       if (rig.charge_port)
         rig.charge_port.rotation.y = damp(
           rig.charge_port.rotation.y,
-          open.charge || feature === "charge" ? -1.25 : 0,
+          panelActive("charge", open, feature, hoverPart) ? -1.25 : 0,
         );
       if (rig.tonneau) {
         const active =
-          open.tonneau || open.trunk || feature === "tonneau" || feature === "trunk";
+          panelActive("tonneau", open, feature, hoverPart) ||
+          panelActive("trunk", open, feature, hoverPart);
         const slide = rig.tonneau.userData.slide as number | undefined;
         if (slide) {
           const closed =
@@ -484,24 +500,36 @@ export function AuthoredVehicle({
       paint,
     });
   }, [model, rig, instance]);
+  const partFromEvent = (object: THREE.Object3D | null) => {
+    for (let node = object; node; node = node.parent) {
+      const part = partNames[node.name];
+      if (part) return part;
+    }
+    return null;
+  };
   const click = (event: ThreeEvent<MouseEvent>) => {
     if (staticBody) return;
-    for (
-      let object: THREE.Object3D | null = event.object;
-      object;
-      object = object.parent
-    ) {
-      const part = partNames[object.name];
-      if (part) {
-        event.stopPropagation();
-        useStudio.getState().togglePart(part);
-        break;
-      }
-    }
+    const part = partFromEvent(event.object);
+    if (!part) return;
+    event.stopPropagation();
+    useStudio.getState().togglePart(part);
+  };
+  const pointerOver = (event: ThreeEvent<PointerEvent>) => {
+    if (staticBody || view) return;
+    // Sticky per-part hover: moving across sibling trunk meshes must not
+    // flicker closed. Non-panel hits (or empty space via pointerMissed) clear.
+    const part = partFromEvent(event.object);
+    event.stopPropagation();
+    useStudio.getState().setHover(part);
   };
   return (
     <group>
-      <primitive object={instance.scene} dispose={null} onClick={click} />
+      <primitive
+        object={instance.scene}
+        dispose={null}
+        onClick={click}
+        onPointerOver={pointerOver}
+      />
       <LampBeams model={model} on={lights} body={rig.body} />
     </group>
   );

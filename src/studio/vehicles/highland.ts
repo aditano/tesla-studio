@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { addFrunkTub, articulate, panelSpecs } from "./articulate";
+import { addFrunkTub, addPanelHitVolume, articulate, panelSpecs } from "./articulate";
 import { addCabinKit } from "./cabin";
 
 function highlandRole(name: string, x: number, y: number, z: number) {
@@ -275,6 +275,20 @@ export function prepareHighland(source: THREE.Group) {
           else role = "interior_leather";
         }
       }
+      // Trunk cavity of the fused shell. Left as exterior paint it ghosts as a
+      // closed red deck under the hinged lid.
+      if (
+        role === "exterior_paint" &&
+        z > 1.48 &&
+        z < 2.2 &&
+        y > 0.35 &&
+        y < 0.98 &&
+        Math.abs(x) < 0.78 &&
+        ny < 0.35 &&
+        nz < 0.55
+      ) {
+        role = "carpet";
+      }
       const key = part + "|" + role;
       const list = buckets.get(key) ?? [];
       list.push(...ids);
@@ -335,7 +349,12 @@ export function prepareHighland(source: THREE.Group) {
   spoiler.visible = false;
   articulate(body, panelSpecs("model-3"));
   const tailgate = body.getObjectByName("tailgate");
-  if (tailgate) tailgate.attach(spoiler);
+  if (tailgate) {
+    tailgate.attach(spoiler);
+    addPanelHitVolume(tailgate, "trunk_hit", [0, -0.04, 0.32], [1.55, 0.22, 0.62]);
+  }
+  const hood = body.getObjectByName("hood");
+  if (hood) addPanelHitVolume(hood, "frunk_hit", [0, 0.02, -0.42], [1.45, 0.16, 0.85]);
   addFrunkTub(body, [0, 0.58, -1.55], [1.12, 0.14, 0.72]);
   addCargoFloor(body, materials, [0, 0.42, 1.55], [1.15, 0.05, 0.7]);
   addHighlandCabin(body, materials);
